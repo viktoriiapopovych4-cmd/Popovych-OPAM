@@ -44,6 +44,7 @@ namespace Library
         {
             Console.OutputEncoding = Encoding.UTF8;
             if (catCount == 0) AddDefaultCategories();
+            if (userCount == 0) AddFirstAdmin();
             bool running = true;
             while (running)
             {
@@ -58,6 +59,7 @@ namespace Library
                 if (IsAdmin()) Console.WriteLine("11. Довідник жанрів");
                 if (IsAdmin()) Console.WriteLine("12. Додати демонстраційні книги");
                 Console.WriteLine("13. Завдання лабораторних №7–9");
+                Console.WriteLine("14. Коди символів і UTF-8");
                 Console.WriteLine("0. Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
@@ -75,6 +77,7 @@ namespace Library
                     case "11": CategoryMenu(); Pause(); break;
                     case "12": SeedBooks(); Pause(); break;
                     case "13": OldMenu(oldPrices, ref oldCount); break;
+                    case "14": ShowEncoding(); Pause(); break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Такого пункту немає."); Pause(); break;
                 }
@@ -590,6 +593,51 @@ namespace Library
             query = Normalize(query);
             if (starts) return text.StartsWith(query, StringComparison.OrdinalIgnoreCase);
             return text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            unchecked
+            {
+                for (int i = 0; i < password.Length; i++) hash = hash * 31 + password[i];
+            }
+            return hash;
+        }
+
+        static void AddFirstAdmin()
+        {
+            if (userCount > 0) return;
+            userIds[0] = nextUserId++;
+            logins[0] = "admin";
+            hashes[0] = PasswordHash("admin123");
+            fullNames[0] = "Адміністратор";
+            roles[0] = "адміністратор";
+            userActive[0] = true;
+            userCount = 1;
+            Console.WriteLine("Створено першого адміністратора: admin / admin123");
+        }
+
+        static void ShowEncoding()
+        {
+            string text = ReadText("Текст для перевірки UTF-8: ");
+            Console.WriteLine($"{"Символ",10} {"Код Unicode",14} {"Байти UTF-8",14}");
+            int i = 0;
+            while (i < text.Length)
+            {
+                string symbol = text.Substring(i, 1);
+                int code = text[i];
+                if (i + 1 < text.Length && char.IsSurrogatePair(text[i], text[i + 1]))
+                {
+                    symbol = text.Substring(i, 2);
+                    code = char.ConvertToUtf32(text[i], text[i + 1]);
+                    i++;
+                }
+                Console.WriteLine($"{symbol,10} {code,14} {Encoding.UTF8.GetByteCount(symbol),14}");
+                i++;
+            }
+            Console.WriteLine("Символів (UTF-16): " + text.Length);
+            Console.WriteLine("Байтів UTF-8: " + Encoding.UTF8.GetByteCount(text));
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

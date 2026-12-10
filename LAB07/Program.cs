@@ -37,7 +37,7 @@ namespace Library
         static int userCount = 0;
         static int nextUserId = 1;
         static int currentUser = -1;
-        static bool requireLogin = false;
+        static bool requireLogin = true;
         static bool dirty = false;
 
         static void Main(string[] args)
@@ -45,6 +45,8 @@ namespace Library
             Console.OutputEncoding = Encoding.UTF8;
             if (catCount == 0) AddDefaultCategories();
             if (userCount == 0) AddFirstAdmin();
+            currentUser = Authenticate();
+            if (currentUser == -1) return;
             bool running = true;
             while (running)
             {
@@ -638,6 +640,81 @@ namespace Library
             }
             Console.WriteLine("Символів (UTF-16): " + text.Length);
             Console.WriteLine("Байтів UTF-8: " + Encoding.UTF8.GetByteCount(text));
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            StringBuilder text = new StringBuilder();
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+                if (key.Key == ConsoleKey.Enter) { Console.WriteLine(); return text.ToString(); }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (text.Length > 0) { text.Length--; Console.Write("\b \b"); }
+                }
+                else if (!char.IsControl(key.KeyChar)) { text.Append(key.KeyChar); Console.Write("*"); }
+            }
+        }
+
+        static int Authenticate()
+        {
+            while (true)
+            {
+                Console.WriteLine("1. Увійти");
+                Console.WriteLine("2. Зареєструватися");
+                Console.WriteLine("0. Завершити");
+                Console.Write("Вибір: ");
+                string choice = Console.ReadLine() ?? "";
+                if (choice == "0") return -1;
+                if (choice == "2") { Register(); continue; }
+                if (choice != "1") { Console.WriteLine("Невірний пункт."); continue; }
+                string login = ReadText("Логін: ");
+                string password = ReadPassword("Пароль: ");
+                for (int i = 0; i < userCount; i++)
+                {
+                    if (userActive[i] && logins[i].Equals(login, StringComparison.OrdinalIgnoreCase)
+                        && hashes[i] == PasswordHash(password))
+                    {
+                        Console.WriteLine("Вхід виконано. Вітаємо, " + fullNames[i]);
+                        return i;
+                    }
+                }
+                Console.WriteLine("Неправильний логін або пароль.");
+            }
+        }
+
+        static void Register()
+        {
+            if (userCount >= UserCapacity) { Console.WriteLine("Користувачів забагато."); return; }
+            string login;
+            while (true)
+            {
+                login = ReadText("Новий логін: ");
+                if (login.Length < 3 || login.Length > 20) { Console.WriteLine("Від 3 до 20 символів."); continue; }
+                bool exists = false;
+                for (int i = 0; i < userCount; i++)
+                    if (logins[i].Equals(login, StringComparison.OrdinalIgnoreCase)) exists = true;
+                if (!exists) break;
+                Console.WriteLine("Такий логін уже існує.");
+            }
+            string name = ReadText("Прізвище та ім'я: ");
+            string password;
+            while (true)
+            {
+                password = ReadPassword("Пароль (не менше 4 символів): ");
+                if (password.Length >= 4) break;
+                Console.WriteLine("Пароль закороткий.");
+            }
+            userIds[userCount] = nextUserId++;
+            logins[userCount] = login;
+            hashes[userCount] = PasswordHash(password);
+            fullNames[userCount] = name;
+            roles[userCount] = "користувач";
+            userActive[userCount] = true;
+            userCount++;
+            Console.WriteLine("Користувача зареєстровано. Увійдіть під своїм логіном.");
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

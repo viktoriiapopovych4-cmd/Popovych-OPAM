@@ -43,6 +43,8 @@ namespace Library
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
+            Console.WriteLine("Каталог файлів: " + AppContext.BaseDirectory);
+            LoadAll();
             if (catCount == 0) AddDefaultCategories();
             if (userCount == 0) AddFirstAdmin();
             currentUser = Authenticate();
@@ -63,6 +65,7 @@ namespace Library
                 }
                 Console.WriteLine("6. Зведення / підсумки");
                 if (IsAdmin()) Console.WriteLine("7. Зберегти дані");
+                if (IsAdmin()) Console.WriteLine("8. Завантажити дані");
                 if (IsAdmin()) Console.WriteLine("11. Довідник жанрів");
                 if (IsAdmin()) Console.WriteLine("12. Додати демонстраційні книги");
                 Console.WriteLine("13. Завдання лабораторних №7–9");
@@ -83,6 +86,7 @@ namespace Library
                         if (Console.ReadLine() == "1") ShowPivot(); else ShowStatistics();
                         Pause(); break;
                     case "7": if (IsAdmin()) SaveAll(); Pause(); break;
+                    case "8": if (IsAdmin()) LoadAll(); Pause(); break;
                     case "11": CategoryMenu(); Pause(); break;
                     case "12": SeedBooks(); Pause(); break;
                     case "13": OldMenu(oldPrices, ref oldCount); break;
@@ -763,12 +767,90 @@ namespace Library
                 string[] books = new string[count];
                 for (int i = 0; i < count; i++) books[i] = BookToLine(i);
                 File.WriteAllLines(PathTo("books.txt"), books, Encoding.UTF8);
+                string[] categories = new string[catCount];
+                for (int i = 0; i < catCount; i++)
+                    categories[i] = catIds[i] + ";" + catNames[i] + ";" + catActive[i];
+                File.WriteAllLines(PathTo("categories.txt"), categories, Encoding.UTF8);
+                string[] users = new string[userCount];
+                for (int i = 0; i < userCount; i++)
+                    users[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";" + fullNames[i]
+                        + ";" + roles[i] + ";" + userActive[i];
+                File.WriteAllLines(PathTo("users.txt"), users, Encoding.UTF8);
                 Console.WriteLine("Дані збережено у " + AppContext.BaseDirectory);
                 return true;
             }
             catch (UnauthorizedAccessException) { Console.WriteLine("Немає прав для запису."); return false; }
             catch (DirectoryNotFoundException) { Console.WriteLine("Папку не знайдено."); return false; }
             catch (IOException e) { Console.WriteLine("Помилка запису: " + e.Message); return false; }
+        }
+
+        static void LoadAll()
+        {
+            if (File.Exists(PathTo("categories.txt")))
+            {
+                catCount = 0;
+                string[] lines = File.ReadAllLines(PathTo("categories.txt"), Encoding.UTF8);
+                for (int i = 0; i < lines.Length && catCount < CatCapacity; i++)
+                {
+                    string[] fields = lines[i].Split(';');
+                    if (fields.Length != 3 || !int.TryParse(fields[0], out int id)
+                        || !bool.TryParse(fields[2], out bool active)) continue;
+                    catIds[catCount] = id;
+                    catNames[catCount] = fields[1];
+                    catActive[catCount] = active;
+                    catCount++;
+                    if (id >= nextCatId) nextCatId = id + 1;
+                }
+            }
+            if (File.Exists(PathTo("users.txt")))
+            {
+                userCount = 0;
+                string[] lines = File.ReadAllLines(PathTo("users.txt"), Encoding.UTF8);
+                for (int i = 0; i < lines.Length && userCount < UserCapacity; i++)
+                {
+                    string[] fields = lines[i].Split(';');
+                    if (fields.Length != 6 || !int.TryParse(fields[0], out int id)
+                        || !int.TryParse(fields[2], out int hash)
+                        || !bool.TryParse(fields[5], out bool active)) continue;
+                    userIds[userCount] = id;
+                    logins[userCount] = fields[1];
+                    hashes[userCount] = hash;
+                    fullNames[userCount] = fields[3];
+                    roles[userCount] = fields[4];
+                    userActive[userCount] = active;
+                    userCount++;
+                    if (id >= nextUserId) nextUserId = id + 1;
+                }
+            }
+            string path = PathTo("books.txt");
+            if (!File.Exists(path)) { Console.WriteLine("Файлу книг ще немає."); return; }
+            count = 0;
+            string[] bookLines = File.ReadAllLines(path, Encoding.UTF8);
+            for (int i = 0; i < bookLines.Length && count < Capacity; i++)
+            {
+                if (bookLines[i].Trim() == "") continue;
+                string[] fields = bookLines[i].Split(';');
+                if (fields.Length != 9 || !int.TryParse(fields[0], out int id)
+                    || !int.TryParse(fields[3], out int year)
+                    || !int.TryParse(fields[4], out int cat)
+                    || !int.TryParse(fields[5], out int amount)
+                    || !bool.TryParse(fields[6], out bool isIssued)
+                    || !DateTime.TryParseExact(fields[7], "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out DateTime date)) continue;
+                if (id <= 0 || year < 1500 || amount <= 0) continue;
+                ids[count] = id;
+                titles[count] = fields[1];
+                authors[count] = fields[2];
+                years[count] = year;
+                categoryCodes[count] = cat;
+                genres[count] = CategoryName(cat);
+                copies[count] = amount;
+                issued[count] = isIssued;
+                issueDates[count] = isIssued ? date : default;
+                count++;
+                if (id >= nextId) nextId = id + 1;
+            }
+            Console.WriteLine("Завантажено книг: " + count);
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

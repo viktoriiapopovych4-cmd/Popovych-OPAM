@@ -148,7 +148,7 @@ namespace Library
         {
             string status = issued[i] ? "так" : "ні";
             string date = issued[i] ? issueDates[i].ToString("dd.MM.yyyy") : "-";
-            Console.WriteLine($"{ids[i],4} {titles[i],-24} {authors[i],-24} {years[i],5} {genres[i],-16} {copies[i],5} {status,5} {date,12}");
+            Console.WriteLine($"{ids[i],4} {Fit(titles[i],24)} {Fit(authors[i],24)} {years[i],5} {Fit(genres[i],16)} {copies[i],5} {status,5} {date,12}");
         }
 
         static void PrintBooks()
@@ -247,7 +247,7 @@ namespace Library
             for (int i = 0; i < count; i++)
             {
                 bool match = false;
-                if (choice == "1") match = titles[i].Contains(query);
+                if (choice == "1") match = titles[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
                 if (choice == "2") match = copies[i] >= from && copies[i] <= to;
                 if (match)
                 {
@@ -532,6 +532,13 @@ namespace Library
             string result = input.Trim();
             while (result.Contains("  ")) result = result.Replace("  ", " ");
             return result;
+        }
+
+        static string Fit(string value, int width)
+        {
+            if (value == null) value = "";
+            if (value.Length <= width) return value.PadRight(width);
+            return value.Substring(0, width - 1) + "…";
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

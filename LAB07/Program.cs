@@ -45,7 +45,7 @@ namespace Library
                         Pause();
                         break;
                     case "2":
-                        AddBook(ids, titles, authors, years, genres, copies, issued, issueDates, ref bookCount, ref nextId);
+                        Console.WriteLine("Додавання книги буде в наступному кроці.");
                         Pause();
                         break;
                     case "3":
@@ -156,79 +156,6 @@ namespace Library
                 Console.WriteLine($"{ids[i],4} {titles[i],-24} {authors[i],-23} {years[i],5} {genres[i],-12} {copies[i],5} {state,7} {date,12}");
             }
             Console.WriteLine($"Записів: {count}");
-        }
-
-        static void AddBook(int[] ids, string[] titles, string[] authors,
-            int[] years, string[] genres, int[] copies, bool[] issued,
-            DateTime[] issueDates, ref int count, ref int nextId)
-        {
-            if (count >= ids.Length)
-            {
-                Console.WriteLine("Сховище заповнене. Більше 100 книг додати не можна.");
-                return;
-            }
-
-            string title = ReadText("Назва книги: ");
-            string author = ReadText("Автор: ");
-            int year = ReadInt("Рік видання: ", 1500, DateTime.Today.Year);
-            string genre = ReadText("Жанр: ");
-            int amount = ReadInt("Кількість примірників (1-10000): ", 1, 10000);
-            bool isIssued = ReadYesNo("Книга видана зараз (так/ні): ");
-            DateTime date = default;
-            if (isIssued)
-                date = ReadDate("Дата видачі (дд.мм.рррр): ");
-
-            ids[count] = nextId;
-            titles[count] = title;
-            authors[count] = author;
-            years[count] = year;
-            genres[count] = genre;
-            copies[count] = amount;
-            issued[count] = isIssued;
-            issueDates[count] = date;
-            count++;
-            nextId++;
-
-            Console.WriteLine($"Книгу додано. Інвентарний номер: {ids[count - 1]}");
-        }
-
-        static string ReadText(string prompt)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string value = (Console.ReadLine() ?? "").Trim();
-                if (value.Length > 0)
-                    return value;
-                Console.WriteLine("Поле не може бути порожнім.");
-            }
-        }
-
-        static bool ReadYesNo(string prompt)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string value = (Console.ReadLine() ?? "").Trim().ToLower();
-                if (value == "так")
-                    return true;
-                if (value == "ні")
-                    return false;
-                Console.WriteLine("Введіть так або ні.");
-            }
-        }
-
-        static DateTime ReadDate(string prompt)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string value = Console.ReadLine() ?? "";
-                if (DateTime.TryParseExact(value, "dd.MM.yyyy", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out DateTime date) && date <= DateTime.Today)
-                    return date;
-                Console.WriteLine("Введіть дійсну дату у форматі дд.мм.рррр, не пізніше сьогодні.");
-            }
         }
 
         static void ShowAbout()

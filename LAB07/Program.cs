@@ -65,7 +65,7 @@ namespace Library
                         Pause();
                         break;
                     case "6":
-                        Console.WriteLine("Цей пункт буде додано на наступному етапі.");
+                        ShowBookStatistics(ids, genres, copies, issued, issueDates, bookCount);
                         Pause();
                         break;
                     case "7":
@@ -313,6 +313,81 @@ namespace Library
             issued[count] = false;
             issueDates[count] = default;
             Console.WriteLine($"Книгу №{id} видалено. Залишилося записів: {count}.");
+        }
+
+        static void ShowBookStatistics(int[] ids, string[] genres, int[] copies,
+            bool[] issued, DateTime[] dates, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            string[] genreNames = new string[100];
+            int[] genreCounts = new int[100];
+            CalculateBookStatistics(ids, genres, copies, issued, dates, count,
+                genreNames, genreCounts, out int uniqueGenres,
+                out int totalCopies, out int overdue, out int minCopies, out int minId,
+                out int maxCopies, out int maxId, out double average);
+
+            Console.WriteLine($"Кількість записів: {count}");
+            Console.WriteLine($"Усього примірників: {totalCopies}");
+            Console.WriteLine("Книги за жанрами:");
+            for (int i = 0; i < uniqueGenres; i++)
+                Console.WriteLine($"{genreNames[i]}: {genreCounts[i]}");
+            Console.WriteLine($"Видані понад 14 днів: {overdue}");
+            Console.WriteLine($"Максимум примірників: {maxCopies}, книга №{maxId}");
+            Console.WriteLine($"Мінімум примірників: {minCopies}, книга №{minId}");
+            Console.WriteLine($"Середня кількість примірників: {average:F2}");
+        }
+
+        static void CalculateBookStatistics(int[] ids, string[] genres, int[] copies,
+            bool[] issued, DateTime[] dates, int count, string[] genreNames,
+            int[] genreCounts, out int uniqueCount, out int totalCopies,
+            out int overdue, out int minCopies, out int minId,
+            out int maxCopies, out int maxId, out double average)
+        {
+            uniqueCount = 0;
+            totalCopies = 0;
+            overdue = 0;
+            minCopies = 0;
+            minId = 0;
+            maxCopies = 0;
+            maxId = 0;
+            average = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                totalCopies += copies[i];
+                if (issued[i] && (DateTime.Today - dates[i]).TotalDays > 14)
+                    overdue++;
+
+                if (i == 0 || copies[i] < minCopies)
+                {
+                    minCopies = copies[i];
+                    minId = ids[i];
+                }
+                if (i == 0 || copies[i] > maxCopies)
+                {
+                    maxCopies = copies[i];
+                    maxId = ids[i];
+                }
+
+                int j = 0;
+                while (j < uniqueCount && !genreNames[j].Equals(genres[i], StringComparison.OrdinalIgnoreCase))
+                    j++;
+                if (j == uniqueCount)
+                {
+                    genreNames[j] = genres[i];
+                    genreCounts[j] = 0;
+                    uniqueCount++;
+                }
+                genreCounts[j]++;
+            }
+
+            if (count > 0)
+                average = (double)totalCopies / count;
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

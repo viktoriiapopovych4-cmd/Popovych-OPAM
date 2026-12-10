@@ -92,7 +92,9 @@ namespace Library
                     case "13": OldMenu(oldPrices, ref oldCount); break;
                     case "14": ShowEncoding(); Pause(); break;
                     case "15": ChangePassword(); Pause(); break;
-                    case "0": running = false; break;
+                    case "0":
+                        if (dirty && ReadYesNo("Є незбережені зміни. Зберегти? (так/ні): ")) SaveAll();
+                        running = false; break;
                     default: Console.WriteLine("Такого пункту немає."); Pause(); break;
                 }
             }
@@ -205,6 +207,7 @@ namespace Library
             issueDates[count] = date;
             count++;
             nextId++;
+            dirty = true;
             Console.WriteLine("Додано книгу №" + ids[count - 1]);
         }
 
@@ -235,6 +238,7 @@ namespace Library
                 count++;
                 added++;
             }
+            if (added > 0) dirty = true;
             Console.WriteLine("Додано демонстраційних книг: " + added);
         }
 
@@ -355,6 +359,7 @@ namespace Library
                 }
             }
             else issueDates[index] = default;
+            dirty = true;
             Console.WriteLine("Книгу змінено.");
         }
 
@@ -389,6 +394,7 @@ namespace Library
             copies[count] = 0;
             issued[count] = false;
             issueDates[count] = default;
+            dirty = true;
             Console.WriteLine("Запис видалено.");
         }
 
@@ -462,6 +468,7 @@ namespace Library
             catNames[catCount] = name;
             catActive[catCount] = true;
             catCount++;
+            dirty = true;
             Console.WriteLine("Жанр додано.");
         }
 
@@ -486,6 +493,7 @@ namespace Library
                 {
                     catActive[i] = false;
                     Console.WriteLine("Жанр вимкнено. Старі книги лишаються читабельними.");
+                    dirty = true;
                 }
             }
             else Console.WriteLine("Такого пункту немає.");
@@ -726,6 +734,7 @@ namespace Library
             roles[userCount] = "користувач";
             userActive[userCount] = true;
             userCount++;
+            dirty = true;
             Console.WriteLine("Користувача зареєстровано. Увійдіть під своїм логіном.");
         }
 
@@ -743,6 +752,7 @@ namespace Library
             string repeat = ReadPassword("Повторіть пароль: ");
             if (newPassword != repeat) { Console.WriteLine("Паролі не збігаються."); return; }
             hashes[currentUser] = PasswordHash(newPassword);
+            dirty = true;
             Console.WriteLine("Пароль змінено.");
         }
 
@@ -776,6 +786,7 @@ namespace Library
                     users[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";" + fullNames[i]
                         + ";" + roles[i] + ";" + userActive[i];
                 File.WriteAllLines(PathTo("users.txt"), users, Encoding.UTF8);
+                dirty = false;
                 Console.WriteLine("Дані збережено у " + AppContext.BaseDirectory);
                 return true;
             }
@@ -850,6 +861,7 @@ namespace Library
                 count++;
                 if (id >= nextId) nextId = id + 1;
             }
+            dirty = false;
             Console.WriteLine("Завантажено книг: " + count);
         }
 

@@ -66,6 +66,7 @@ namespace Library
                 Console.WriteLine("6. Зведення / підсумки");
                 if (IsAdmin()) Console.WriteLine("7. Зберегти дані");
                 if (IsAdmin()) Console.WriteLine("8. Завантажити дані");
+                Console.WriteLine("9. Обмін CSV");
                 if (IsAdmin()) Console.WriteLine("11. Довідник жанрів");
                 if (IsAdmin()) Console.WriteLine("12. Додати демонстраційні книги");
                 Console.WriteLine("13. Завдання лабораторних №7–9");
@@ -87,6 +88,7 @@ namespace Library
                         Pause(); break;
                     case "7": if (IsAdmin()) SaveAll(); Pause(); break;
                     case "8": if (IsAdmin()) LoadAll(); Pause(); break;
+                    case "9": CsvMenu(); Pause(); break;
                     case "11": CategoryMenu(); Pause(); break;
                     case "12": SeedBooks(); Pause(); break;
                     case "13": OldMenu(oldPrices, ref oldCount); break;
@@ -863,6 +865,41 @@ namespace Library
             }
             dirty = false;
             Console.WriteLine("Завантажено книг: " + count);
+        }
+
+        const char Separator = ';';
+        static string Escape(string value)
+        {
+            if (value == null) return "";
+            if (value.IndexOf(Separator) == -1 && !value.Contains("\"") && !value.Contains("\n")) return value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        static void CsvMenu()
+        {
+            Console.WriteLine("1 — Експорт CSV");
+            Console.Write("Вибір: ");
+            string choice = Console.ReadLine() ?? "";
+            if (choice == "1") ExportCsv();
+            else Console.WriteLine("Невірний вибір.");
+        }
+
+        static void ExportCsv()
+        {
+            try
+            {
+                string[] lines = new string[count + 1];
+                lines[0] = "Номер;Назва;Автор;Рік;Код жанру;Примірники;Видана;Дата";
+                for (int i = 0; i < count; i++)
+                    lines[i + 1] = ids[i] + ";" + Escape(titles[i]) + ";" + Escape(authors[i])
+                        + ";" + years[i] + ";" + categoryCodes[i] + ";" + copies[i]
+                        + ";" + issued[i] + ";" + (issued[i] ? issueDates[i].ToString("dd.MM.yyyy") : "");
+                File.WriteAllLines(PathTo("books.csv"), lines, Encoding.UTF8);
+                Console.WriteLine("Експортовано: " + count + ". Файл: " + PathTo("books.csv"));
+            }
+            catch (UnauthorizedAccessException) { Console.WriteLine("Недостатньо прав для CSV."); }
+            catch (DirectoryNotFoundException) { Console.WriteLine("Каталог для CSV відсутній."); }
+            catch (IOException e) { Console.WriteLine("Помилка експорту: " + e.Message); }
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

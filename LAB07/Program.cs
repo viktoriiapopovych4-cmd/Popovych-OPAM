@@ -49,7 +49,7 @@ namespace Library
                         Pause();
                         break;
                     case "3":
-                        SeedBooks(ids, titles, authors, years, genres, copies, issued, issueDates, ref bookCount, ref nextId);
+                        Console.WriteLine("Демонстраційні записи будуть у наступному кроці.");
                         Pause();
                         break;
                     case "4":
@@ -156,7 +156,6 @@ namespace Library
                 Console.WriteLine($"{ids[i],4} {titles[i],-24} {authors[i],-23} {years[i],5} {genres[i],-12} {copies[i],5} {state,7} {date,12}");
             }
             Console.WriteLine($"Записів: {count}");
-            PrintSummary(genres, copies, issued, issueDates, count);
         }
 
         static void AddBook(int[] ids, string[] titles, string[] authors,
@@ -230,73 +229,6 @@ namespace Library
                     return date;
                 Console.WriteLine("Введіть дійсну дату у форматі дд.мм.рррр, не пізніше сьогодні.");
             }
-        }
-
-        static void SeedBooks(int[] ids, string[] titles, string[] authors,
-            int[] years, string[] genres, int[] copies, bool[] issued,
-            DateTime[] issueDates, ref int count, ref int nextId)
-        {
-            string[] demoTitles = { "Тигролови", "Місто", "Лісова пісня", "Кайдашева сім'я", "Захар Беркут", "Енеїда" };
-            string[] demoAuthors = { "Іван Багряний", "В. Підмогильний", "Леся Українка", "І. Нечуй-Левицький", "Іван Франко", "І. Котляревський" };
-            int[] demoYears = { 1944, 1928, 1911, 1879, 1883, 1798 };
-            string[] demoGenres = { "Роман", "Роман", "Драма", "Повість", "Повість", "Поема" };
-            int[] demoCopies = { 3, 4, 2, 5, 2, 3 };
-            bool[] demoIssued = { true, false, true, false, true, false };
-            int[] daysAgo = { 20, 0, 7, 0, 18, 0 };
-            int added = 0;
-
-            for (int i = 0; i < demoTitles.Length; i++)
-            {
-                if (count >= ids.Length)
-                    break;
-                ids[count] = nextId;
-                titles[count] = demoTitles[i];
-                authors[count] = demoAuthors[i];
-                years[count] = demoYears[i];
-                genres[count] = demoGenres[i];
-                copies[count] = demoCopies[i];
-                issued[count] = demoIssued[i];
-                issueDates[count] = demoIssued[i] ? DateTime.Today.AddDays(-daysAgo[i]) : default;
-                count++;
-                nextId++;
-                added++;
-            }
-            Console.WriteLine($"Додано демонстраційних книг: {added}.");
-        }
-
-        static int CountByGenre(string[] genres, int[] copies, int count, string genre)
-        {
-            int sum = 0;
-            for (int i = 0; i < count; i++)
-                if (genres[i].Equals(genre, StringComparison.OrdinalIgnoreCase))
-                    sum += copies[i];
-            return sum;
-        }
-
-        static int CountOverdue(bool[] issued, DateTime[] dates, int count)
-        {
-            int result = 0;
-            for (int i = 0; i < count; i++)
-                if (issued[i] && (DateTime.Today - dates[i]).TotalDays > 14)
-                    result++;
-            return result;
-        }
-
-        static void PrintSummary(string[] genres, int[] copies, bool[] issued,
-            DateTime[] dates, int count)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Кількість примірників за жанрами:");
-            for (int i = 0; i < count; i++)
-            {
-                bool seen = false;
-                for (int j = 0; j < i; j++)
-                    if (genres[i].Equals(genres[j], StringComparison.OrdinalIgnoreCase))
-                        seen = true;
-                if (!seen)
-                    Console.WriteLine($"{genres[i]}: {CountByGenre(genres, copies, count, genres[i])}");
-            }
-            Console.WriteLine($"Видано понад 14 днів: {CountOverdue(issued, dates, count)}");
         }
 
         static void ShowAbout()

@@ -72,6 +72,7 @@ namespace Library
                 Console.WriteLine("13. Завдання лабораторних №7–9");
                 Console.WriteLine("14. Коди символів і UTF-8");
                 Console.WriteLine("15. Змінити пароль");
+                Console.WriteLine("16. Самоперевірка даних");
                 Console.WriteLine("0. Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
@@ -94,6 +95,7 @@ namespace Library
                     case "13": OldMenu(oldPrices, ref oldCount); break;
                     case "14": ShowEncoding(); Pause(); break;
                     case "15": ChangePassword(); Pause(); break;
+                    case "16": SelfCheck(); Pause(); break;
                     case "0":
                         if (dirty && ReadYesNo("Є незбережені зміни. Зберегти? (так/ні): ")) SaveAll();
                         running = false; break;
@@ -1010,6 +1012,17 @@ namespace Library
                 for (int j = 0; j < i; j++) if (ids[i] == ids[j]) return false;
             }
             return true;
+        }
+
+        static void SelfCheck()
+        {
+            Console.WriteLine("Перевірка паралельних масивів: " + (CheckArrays() ? "OK" : "Є помилки"));
+            Console.WriteLine("Книг: " + count + " / " + Capacity);
+            Console.WriteLine("Жанрів: " + catCount + " / " + CatCapacity);
+            Console.WriteLine("Користувачів: " + userCount + " / " + UserCapacity);
+            int sum = 0;
+            for (int i = 0; i < count; i++) sum += copies[i];
+            Console.WriteLine("Примірників: " + sum);
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

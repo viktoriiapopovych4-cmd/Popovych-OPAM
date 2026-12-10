@@ -69,7 +69,9 @@ namespace Library
                     case "3": SearchBooks(); Pause(); break;
                     case "4": EditBook(); Pause(); break;
                     case "5": DeleteBook(); Pause(); break;
-                    case "6": ShowStatistics(); Pause(); break;
+                    case "6": Console.WriteLine("1 — зведена таблиця, 2 — підсумки");
+                        if (Console.ReadLine() == "1") ShowPivot(); else ShowStatistics();
+                        Pause(); break;
                     case "11": CategoryMenu(); Pause(); break;
                     case "12": SeedBooks(); Pause(); break;
                     case "13": OldMenu(oldPrices, ref oldCount); break;
@@ -473,6 +475,52 @@ namespace Library
                 if (CategoryIsActive(id)) return id;
                 Console.WriteLine("Виберіть активний жанр зі списку.");
             }
+        }
+
+        static void ShowPivot()
+        {
+            if (catCount == 0) { Console.WriteLine("Довідник порожній."); return; }
+            Console.WriteLine("1. Кількість виданих книг за місяцями");
+            Console.WriteLine("2. Сума примірників за місяцями видачі");
+            int mode = ReadInt("Режим: ", 1, 2);
+            PrintPivot(mode);
+        }
+
+        static void PrintPivot(int mode)
+        {
+            int[,] grid = new int[CatCapacity, 12];
+            for (int i = 0; i < count; i++)
+            {
+                if (!issued[i] || issueDates[i] == default) continue;
+                int row = FindCategoryById(categoryCodes[i]);
+                int month = issueDates[i].Month - 1;
+                if (row >= 0 && month >= 0 && month < 12)
+                    grid[row, month] += mode == 1 ? 1 : copies[i];
+            }
+            int[] columnTotals = new int[12];
+            int all = 0;
+            Console.Write($"{"Жанр",-17}");
+            for (int month = 1; month <= 12; month++) Console.Write($"{month,5}");
+            Console.WriteLine($"{"Разом",8}");
+            for (int row = 0; row < catCount; row++)
+            {
+                Console.Write($"{catNames[row],-17}");
+                int sum = 0;
+                for (int col = 0; col < 12; col++)
+                {
+                    int value = grid[row, col];
+                    Console.Write($"{value,5}");
+                    sum += value;
+                    columnTotals[col] += value;
+                }
+                all += sum;
+                Console.WriteLine($"{sum,8}");
+            }
+            Console.Write($"{"Разом",-17}");
+            int check = 0;
+            for (int i = 0; i < 12; i++) { Console.Write($"{columnTotals[i],5}"); check += columnTotals[i]; }
+            Console.WriteLine($"{all,8}");
+            Console.WriteLine("Перевірка: сума рядків " + all + ", сума стовпців " + check);
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

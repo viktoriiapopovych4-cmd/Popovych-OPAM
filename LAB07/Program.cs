@@ -52,16 +52,21 @@ namespace Library
             {
                 Console.WriteLine();
                 Console.WriteLine("=== Бібліотека ===");
+                Console.WriteLine("Користувач: " + logins[currentUser] + " (" + roles[currentUser] + ")");
                 Console.WriteLine("1. Показати всі книги");
-                Console.WriteLine("2. Додати книгу");
+                if (IsAdmin()) Console.WriteLine("2. Додати книгу");
                 Console.WriteLine("3. Знайти книгу");
-                Console.WriteLine("4. Змінити книгу");
-                Console.WriteLine("5. Видалити книгу");
+                if (IsAdmin())
+                {
+                    Console.WriteLine("4. Змінити книгу");
+                    Console.WriteLine("5. Видалити книгу");
+                }
                 Console.WriteLine("6. Зведення / підсумки");
                 if (IsAdmin()) Console.WriteLine("11. Довідник жанрів");
                 if (IsAdmin()) Console.WriteLine("12. Додати демонстраційні книги");
                 Console.WriteLine("13. Завдання лабораторних №7–9");
                 Console.WriteLine("14. Коди символів і UTF-8");
+                Console.WriteLine("15. Змінити пароль");
                 Console.WriteLine("0. Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
@@ -80,6 +85,7 @@ namespace Library
                     case "12": SeedBooks(); Pause(); break;
                     case "13": OldMenu(oldPrices, ref oldCount); break;
                     case "14": ShowEncoding(); Pause(); break;
+                    case "15": ChangePassword(); Pause(); break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Такого пункту немає."); Pause(); break;
                 }
@@ -715,6 +721,23 @@ namespace Library
             userActive[userCount] = true;
             userCount++;
             Console.WriteLine("Користувача зареєстровано. Увійдіть під своїм логіном.");
+        }
+
+        static void ChangePassword()
+        {
+            if (currentUser < 0) return;
+            string oldPassword = ReadPassword("Поточний пароль: ");
+            if (hashes[currentUser] != PasswordHash(oldPassword))
+            {
+                Console.WriteLine("Неправильний пароль.");
+                return;
+            }
+            string newPassword = ReadPassword("Новий пароль: ");
+            if (newPassword.Length < 4) { Console.WriteLine("Пароль має містити хоча б 4 символи."); return; }
+            string repeat = ReadPassword("Повторіть пароль: ");
+            if (newPassword != repeat) { Console.WriteLine("Паролі не збігаються."); return; }
+            hashes[currentUser] = PasswordHash(newPassword);
+            Console.WriteLine("Пароль змінено.");
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

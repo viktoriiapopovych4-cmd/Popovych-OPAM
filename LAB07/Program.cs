@@ -62,6 +62,7 @@ namespace Library
                     Console.WriteLine("5. Видалити книгу");
                 }
                 Console.WriteLine("6. Зведення / підсумки");
+                if (IsAdmin()) Console.WriteLine("7. Зберегти дані");
                 if (IsAdmin()) Console.WriteLine("11. Довідник жанрів");
                 if (IsAdmin()) Console.WriteLine("12. Додати демонстраційні книги");
                 Console.WriteLine("13. Завдання лабораторних №7–9");
@@ -81,6 +82,7 @@ namespace Library
                     case "6": Console.WriteLine("1 — зведена таблиця, 2 — підсумки");
                         if (Console.ReadLine() == "1") ShowPivot(); else ShowStatistics();
                         Pause(); break;
+                    case "7": if (IsAdmin()) SaveAll(); Pause(); break;
                     case "11": CategoryMenu(); Pause(); break;
                     case "12": SeedBooks(); Pause(); break;
                     case "13": OldMenu(oldPrices, ref oldCount); break;
@@ -738,6 +740,35 @@ namespace Library
             if (newPassword != repeat) { Console.WriteLine("Паролі не збігаються."); return; }
             hashes[currentUser] = PasswordHash(newPassword);
             Console.WriteLine("Пароль змінено.");
+        }
+
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);
+        }
+
+        static string BookToLine(int i)
+        {
+            return ids[i] + ";" + titles[i] + ";" + authors[i] + ";" + years[i]
+                + ";" + categoryCodes[i] + ";" + copies[i] + ";" + issued[i]
+                + ";" + issueDates[i].ToString("dd.MM.yyyy") + ";"
+                + copies[i].ToString("F2", CultureInfo.InvariantCulture);
+        }
+
+        static bool SaveAll()
+        {
+            if (!RequireAdmin()) return false;
+            try
+            {
+                string[] books = new string[count];
+                for (int i = 0; i < count; i++) books[i] = BookToLine(i);
+                File.WriteAllLines(PathTo("books.txt"), books, Encoding.UTF8);
+                Console.WriteLine("Дані збережено у " + AppContext.BaseDirectory);
+                return true;
+            }
+            catch (UnauthorizedAccessException) { Console.WriteLine("Немає прав для запису."); return false; }
+            catch (DirectoryNotFoundException) { Console.WriteLine("Папку не знайдено."); return false; }
+            catch (IOException e) { Console.WriteLine("Помилка запису: " + e.Message); return false; }
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

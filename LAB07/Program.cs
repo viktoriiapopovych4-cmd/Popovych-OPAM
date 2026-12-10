@@ -878,9 +878,11 @@ namespace Library
         static void CsvMenu()
         {
             Console.WriteLine("1 — Експорт CSV");
+            Console.WriteLine("2 — Імпорт CSV");
             Console.Write("Вибір: ");
             string choice = Console.ReadLine() ?? "";
             if (choice == "1") ExportCsv();
+            else if (choice == "2") ImportCsv();
             else Console.WriteLine("Невірний вибір.");
         }
 
@@ -900,6 +902,100 @@ namespace Library
             catch (UnauthorizedAccessException) { Console.WriteLine("Недостатньо прав для CSV."); }
             catch (DirectoryNotFoundException) { Console.WriteLine("Каталог для CSV відсутній."); }
             catch (IOException e) { Console.WriteLine("Помилка експорту: " + e.Message); }
+        }
+
+        static int SplitCsv(string line, string[] fields)
+        {
+            int n = 0;
+            bool quoted = false;
+            StringBuilder value = new StringBuilder();
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (c == '"')
+                {
+                    if (quoted && i + 1 < line.Length && line[i + 1] == '"') { value.Append('"'); i++; }
+                    else quoted = !quoted;
+                }
+                else if (c == Separator && !quoted)
+                {
+                    if (n >= fields.Length) return -1;
+                    fields[n++] = value.ToString();
+                    value.Clear();
+                }
+                else value.Append(c);
+            }
+            if (quoted || n >= fields.Length) return -1;
+            fields[n++] = value.ToString();
+            return n;
+        }
+
+        static void ImportCsv()
+        {
+            if (!RequireAdmin()) return;
+            string path = PathTo("books.csv");
+            int mode = 1;
+            try
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                if (mode == 2) count = 0;
+                int read = 0, accepted = 0, rejected = 0, overflow = 0;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Trim() == "") continue;
+                    string[] fields = new string[12];
+                    int length = SplitCsv(lines[i], fields);
+                    if (i == 0 && length > 0 && !int.TryParse(fields[0], out int firstId)) continue;
+                    read++;
+                    if (length != 8)
+                    {
+                        Console.WriteLine("Рядок " + (i + 1) + ": неправильна кількість полів.");
+                        rejected++;
+                        continue;
+                    }
+                    if (!int.TryParse(fields[0], out int id) || !int.TryParse(fields[3], out int year)
+                        || !int.TryParse(fields[4], out int cat)
+                        || !int.TryParse(fields[5], out int amount) || !bool.TryParse(fields[6], out bool isIssued)
+                        || year < 1500 || year > DateTime.Today.Year || amount < 1 || amount > 10000
+                        || fields[1].Trim().Length == 0 || fields[2].Trim().Length == 0
+                        || FindCategoryById(cat) == -1)
+                    {
+                        Console.WriteLine("Рядок " + (i + 1) + ": некоректні дані.");
+                        rejected++;
+                        continue;
+                    }
+                    DateTime date = default;
+                    if (isIssued && (!DateTime.TryParseExact(fields[7], "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out date) || date > DateTime.Today))
+                    {
+                        Console.WriteLine("Рядок " + (i + 1) + ": неправильна дата.");
+                        rejected++;
+                        continue;
+                    }
+                    if (count >= Capacity) { overflow++; rejected++; continue; }
+                    int newId = id;
+                    if (mode == 1 && FindBook(id) != -1) newId = nextId;
+                    if (newId >= nextId) nextId = newId + 1;
+                    ids[count] = newId;
+                    titles[count] = fields[1];
+                    authors[count] = fields[2];
+                    years[count] = year;
+                    categoryCodes[count] = cat;
+                    genres[count] = CategoryName(cat);
+                    copies[count] = amount;
+                    issued[count] = isIssued;
+                    issueDates[count] = date;
+                    count++;
+                    accepted++;
+                }
+                if (accepted > 0) dirty = true;
+                Console.WriteLine("Прочитано: " + read + ", прийнято: " + accepted + ", відкинуто: " + rejected);
+                if (overflow > 0) Console.WriteLine("Не вмістилося: " + overflow);
+            }
+            catch (FileNotFoundException) { Console.WriteLine("Файл CSV не знайдено."); }
+            catch (DirectoryNotFoundException) { Console.WriteLine("Каталог CSV відсутній."); }
+            catch (UnauthorizedAccessException) { Console.WriteLine("Немає дозволу читати CSV."); }
+            catch (IOException e) { Console.WriteLine("Помилка читання CSV: " + e.Message); }
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

@@ -107,6 +107,7 @@ namespace Library
             {
                 Console.Write(prompt);
                 string text = (Console.ReadLine() ?? "").Trim();
+                text = Normalize(text);
                 if (text.Length > 0 && text.Length <= 80) return text;
                 Console.WriteLine("Введіть від 1 до 80 символів.");
             }
@@ -234,6 +235,7 @@ namespace Library
             if (choice == "1")
             {
                 query = ReadText("Запит: ");
+                query = Normalize(query);
             }
             else if (choice == "2")
             {
@@ -261,6 +263,7 @@ namespace Library
         {
             Console.Write(prompt + " [" + original + "]: ");
             string value = (Console.ReadLine() ?? "").Trim();
+            value = Normalize(value);
             return value.Length == 0 ? original : value;
         }
 
@@ -521,6 +524,14 @@ namespace Library
             for (int i = 0; i < 12; i++) { Console.Write($"{columnTotals[i],5}"); check += columnTotals[i]; }
             Console.WriteLine($"{all,8}");
             Console.WriteLine("Перевірка: сума рядків " + all + ", сума стовпців " + check);
+        }
+
+        static string Normalize(string input)
+        {
+            if (input == null) return "";
+            string result = input.Trim();
+            while (result.Contains("  ")) result = result.Replace("  ", " ");
+            return result;
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

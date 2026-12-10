@@ -934,7 +934,8 @@ namespace Library
         {
             if (!RequireAdmin()) return;
             string path = PathTo("books.csv");
-            int mode = 1;
+            Console.WriteLine("1 — додати записи, 2 — замінити всі");
+            int mode = ReadInt("Режим: ", 1, 2);
             try
             {
                 string[] lines = File.ReadAllLines(path, Encoding.UTF8);

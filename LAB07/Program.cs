@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 
 namespace Library
@@ -8,61 +9,111 @@ namespace Library
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
+
+            int[] ids = new int[100];
+            string[] titles = new string[100];
+            string[] authors = new string[100];
+            int[] years = new int[100];
+            string[] genres = new string[100];
+            int[] copies = new int[100];
+            bool[] issued = new bool[100];
+            DateTime[] issueDates = new DateTime[100];
+            int bookCount = 0;
+            int nextId = 1;
+
             double[] bookPrices = new double[100];
-            int count = 0;
+            int priceCount = 0;
             bool running = true;
 
             while (running)
             {
-                ShowMenu();
+                Console.WriteLine();
+                Console.WriteLine("=== Бібліотека ===");
+                Console.WriteLine("1. Показати всі книги");
+                Console.WriteLine("2. Додати книгу");
+                Console.WriteLine("3. Додати демонстраційні книги");
+                Console.WriteLine("4. Завдання попередніх лабораторних");
+                Console.WriteLine("0. Вихід");
+                Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
                 Console.WriteLine();
 
                 switch (choice)
                 {
                     case "1":
-                        ShowAbout();
+                        PrintBooks(ids, titles, authors, years, genres, copies, issued, issueDates, bookCount);
                         Pause();
                         break;
                     case "2":
-                        ShowCostTable();
+                        AddBook(ids, titles, authors, years, genres, copies, issued, issueDates, ref bookCount, ref nextId);
                         Pause();
                         break;
                     case "3":
-                        ShowIssueTable();
+                        SeedBooks(ids, titles, authors, years, genres, copies, issued, issueDates, ref bookCount, ref nextId);
                         Pause();
                         break;
                     case "4":
-                        if (count == bookPrices.Length)
-                        {
+                        OldMenu(bookPrices, ref priceCount);
+                        break;
+                    case "0":
+                        running = false;
+                        Console.WriteLine("Роботу завершено.");
+                        break;
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void OldMenu(double[] bookPrices, ref int count)
+        {
+            bool running = true;
+            while (running)
+            {
+                Console.WriteLine();
+                Console.WriteLine("=== Попередні лабораторні ===");
+                Console.WriteLine("1. Довідка про програму");
+                Console.WriteLine("2. Табулювання вартості доставки книг");
+                Console.WriteLine("3. Таблиця видач за жанрами й днями");
+                Console.WriteLine("4. Додати вартість доставки");
+                Console.WriteLine("5. Показати вартості");
+                Console.WriteLine("6. Найбільша вартість");
+                Console.WriteLine("7. Видалити вартість за номером");
+                Console.WriteLine("8. Дослід з параметрами");
+                Console.WriteLine("0. Повернутися");
+                Console.Write("Ваш вибір: ");
+                string choice = Console.ReadLine() ?? "";
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": ShowCostTable(); Pause(); break;
+                    case "3": ShowIssueTable(); Pause(); break;
+                    case "4":
+                        if (count >= bookPrices.Length)
                             Console.WriteLine("Масив заповнений.");
-                        }
                         else
                         {
                             double value = ReadDouble("Вартість доставки, грн: ", 0, 100000);
                             AddValue(bookPrices, ref count, value);
-                            Console.WriteLine($"Додано запис. Усього: {count}");
+                            Console.WriteLine($"Додано. Усього значень: {count}");
                         }
                         Pause();
                         break;
-                    case "5":
-                        PrintValues(bookPrices, count);
-                        Pause();
-                        break;
+                    case "5": PrintValues(bookPrices, count); Pause(); break;
                     case "6":
                         FindMax(bookPrices, count, out double max, out int number);
                         if (number == -1)
-                        {
-                            Console.WriteLine("Масив порожній, найбільшого значення немає.");
-                        }
+                            Console.WriteLine("Значень ще немає.");
                         else
-                        {
-                            Console.WriteLine($"Найбільша вартість: {max:F2} грн, номер: {number}");
-                        }
+                            Console.WriteLine($"Максимум: {max:F2} грн, номер: {number}");
                         Pause();
                         break;
                     case "7":
-                        int position = ReadInt("Номер для видалення (1-100): ", 1, 100);
+                        int position = ReadInt("Номер значення для видалення (1-100): ", 1, 100);
                         RemoveAt(bookPrices, ref count, position - 1);
                         Pause();
                         break;
@@ -77,10 +128,7 @@ namespace Library
                         Console.WriteLine($"Масив після виклику: {example[0]}");
                         Pause();
                         break;
-                    case "0":
-                        running = false;
-                        Console.WriteLine("Роботу завершено.");
-                        break;
+                    case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту меню.");
                         Pause();
@@ -89,20 +137,166 @@ namespace Library
             }
         }
 
-        static void ShowMenu()
+        static void PrintBooks(int[] ids, string[] titles, string[] authors,
+            int[] years, string[] genres, int[] copies, bool[] issued,
+            DateTime[] issueDates, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4} {"Назва",-24} {"Автор",-23} {"Рік",5} {"Жанр",-12} {"Шт.",5} {"Видана",7} {"Дата видачі",12}");
+            Console.WriteLine(new string('-', 103));
+            for (int i = 0; i < count; i++)
+            {
+                string state = issued[i] ? "так" : "ні";
+                string date = issued[i] ? issueDates[i].ToString("dd.MM.yyyy") : "-";
+                Console.WriteLine($"{ids[i],4} {titles[i],-24} {authors[i],-23} {years[i],5} {genres[i],-12} {copies[i],5} {state,7} {date,12}");
+            }
+            Console.WriteLine($"Записів: {count}");
+            PrintSummary(genres, copies, issued, issueDates, count);
+        }
+
+        static void AddBook(int[] ids, string[] titles, string[] authors,
+            int[] years, string[] genres, int[] copies, bool[] issued,
+            DateTime[] issueDates, ref int count, ref int nextId)
+        {
+            if (count >= ids.Length)
+            {
+                Console.WriteLine("Сховище заповнене. Більше 100 книг додати не можна.");
+                return;
+            }
+
+            string title = ReadText("Назва книги: ");
+            string author = ReadText("Автор: ");
+            int year = ReadInt("Рік видання: ", 1500, DateTime.Today.Year);
+            string genre = ReadText("Жанр: ");
+            int amount = ReadInt("Кількість примірників (1-10000): ", 1, 10000);
+            bool isIssued = ReadYesNo("Книга видана зараз (так/ні): ");
+            DateTime date = default;
+            if (isIssued)
+                date = ReadDate("Дата видачі (дд.мм.рррр): ");
+
+            ids[count] = nextId;
+            titles[count] = title;
+            authors[count] = author;
+            years[count] = year;
+            genres[count] = genre;
+            copies[count] = amount;
+            issued[count] = isIssued;
+            issueDates[count] = date;
+            count++;
+            nextId++;
+
+            Console.WriteLine($"Книгу додано. Інвентарний номер: {ids[count - 1]}");
+        }
+
+        static string ReadText(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = (Console.ReadLine() ?? "").Trim();
+                if (value.Length > 0)
+                    return value;
+                Console.WriteLine("Поле не може бути порожнім.");
+            }
+        }
+
+        static bool ReadYesNo(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = (Console.ReadLine() ?? "").Trim().ToLower();
+                if (value == "так")
+                    return true;
+                if (value == "ні")
+                    return false;
+                Console.WriteLine("Введіть так або ні.");
+            }
+        }
+
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Console.ReadLine() ?? "";
+                if (DateTime.TryParseExact(value, "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTime date) && date <= DateTime.Today)
+                    return date;
+                Console.WriteLine("Введіть дійсну дату у форматі дд.мм.рррр, не пізніше сьогодні.");
+            }
+        }
+
+        static void SeedBooks(int[] ids, string[] titles, string[] authors,
+            int[] years, string[] genres, int[] copies, bool[] issued,
+            DateTime[] issueDates, ref int count, ref int nextId)
+        {
+            string[] demoTitles = { "Тигролови", "Місто", "Лісова пісня", "Кайдашева сім'я", "Захар Беркут", "Енеїда" };
+            string[] demoAuthors = { "Іван Багряний", "В. Підмогильний", "Леся Українка", "І. Нечуй-Левицький", "Іван Франко", "І. Котляревський" };
+            int[] demoYears = { 1944, 1928, 1911, 1879, 1883, 1798 };
+            string[] demoGenres = { "Роман", "Роман", "Драма", "Повість", "Повість", "Поема" };
+            int[] demoCopies = { 3, 4, 2, 5, 2, 3 };
+            bool[] demoIssued = { true, false, true, false, true, false };
+            int[] daysAgo = { 20, 0, 7, 0, 18, 0 };
+            int added = 0;
+
+            for (int i = 0; i < demoTitles.Length; i++)
+            {
+                if (count >= ids.Length)
+                    break;
+                ids[count] = nextId;
+                titles[count] = demoTitles[i];
+                authors[count] = demoAuthors[i];
+                years[count] = demoYears[i];
+                genres[count] = demoGenres[i];
+                copies[count] = demoCopies[i];
+                issued[count] = demoIssued[i];
+                issueDates[count] = demoIssued[i] ? DateTime.Today.AddDays(-daysAgo[i]) : default;
+                count++;
+                nextId++;
+                added++;
+            }
+            Console.WriteLine($"Додано демонстраційних книг: {added}.");
+        }
+
+        static int CountByGenre(string[] genres, int[] copies, int count, string genre)
+        {
+            int sum = 0;
+            for (int i = 0; i < count; i++)
+                if (genres[i].Equals(genre, StringComparison.OrdinalIgnoreCase))
+                    sum += copies[i];
+            return sum;
+        }
+
+        static int CountOverdue(bool[] issued, DateTime[] dates, int count)
+        {
+            int result = 0;
+            for (int i = 0; i < count; i++)
+                if (issued[i] && (DateTime.Today - dates[i]).TotalDays > 14)
+                    result++;
+            return result;
+        }
+
+        static void PrintSummary(string[] genres, int[] copies, bool[] issued,
+            DateTime[] dates, int count)
         {
             Console.WriteLine();
-            Console.WriteLine("=== Бібліотека ===");
-            Console.WriteLine("1. Довідка про програму");
-            Console.WriteLine("2. Вартість доставки книг");
-            Console.WriteLine("3. Таблиця видач за жанрами і днями");
-            Console.WriteLine("4. Додати вартість доставки");
-            Console.WriteLine("5. Показати збережені значення");
-            Console.WriteLine("6. Показати найбільшу вартість");
-            Console.WriteLine("7. Видалити значення за номером");
-            Console.WriteLine("8. Дослід зі значенням і масивом");
-            Console.WriteLine("0. Вихід");
-            Console.Write("Ваш вибір: ");
+            Console.WriteLine("Кількість примірників за жанрами:");
+            for (int i = 0; i < count; i++)
+            {
+                bool seen = false;
+                for (int j = 0; j < i; j++)
+                    if (genres[i].Equals(genres[j], StringComparison.OrdinalIgnoreCase))
+                        seen = true;
+                if (!seen)
+                    Console.WriteLine($"{genres[i]}: {CountByGenre(genres, copies, count, genres[i])}");
+            }
+            Console.WriteLine($"Видано понад 14 днів: {CountOverdue(issued, dates, count)}");
         }
 
         static void ShowAbout()

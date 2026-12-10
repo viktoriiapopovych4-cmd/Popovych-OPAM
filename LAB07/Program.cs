@@ -1023,6 +1023,21 @@ namespace Library
             int sum = 0;
             for (int i = 0; i < count; i++) sum += copies[i];
             Console.WriteLine("Примірників: " + sum);
+            Console.WriteLine("Контроль пошуку та підсумку: " + (TestFindAndTotal() ? "OK" : "Помилка"));
+        }
+
+        static bool TestFindAndTotal()
+        {
+            int total = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (FindBook(ids[i]) != i) return false;
+                if (FindCategoryById(categoryCodes[i]) == -1) return false;
+                if (genres[i] != CategoryName(categoryCodes[i])) return false;
+                if (!issued[i] && issueDates[i] != default) return false;
+                total += copies[i];
+            }
+            return total >= count && count <= Capacity;
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

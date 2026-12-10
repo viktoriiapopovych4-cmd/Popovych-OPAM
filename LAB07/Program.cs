@@ -999,6 +999,19 @@ namespace Library
             catch (IOException e) { Console.WriteLine("Помилка читання CSV: " + e.Message); }
         }
 
+        static bool CheckArrays()
+        {
+            if (count < 0 || count > Capacity) return false;
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] <= 0 || string.IsNullOrWhiteSpace(titles[i]) || string.IsNullOrWhiteSpace(authors[i])
+                    || copies[i] <= 0 || years[i] < 1500 || years[i] > DateTime.Today.Year) return false;
+                if (issued[i] && (issueDates[i] == default || issueDates[i] > DateTime.Today)) return false;
+                for (int j = 0; j < i; j++) if (ids[i] == ids[j]) return false;
+            }
+            return true;
+        }
+
         static void OldMenu(double[] bookPrices, ref int count)
         {
             bool running = true;

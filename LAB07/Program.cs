@@ -169,8 +169,8 @@ namespace Library
                 Console.WriteLine("Немає активних жанрів. Спочатку додайте жанр у довідник.");
                 return;
             }
-            string title = ReadText("Назва книги: ");
-            string author = ReadText("Автор: ");
+            string title = ReadValidName("Назва книги: ");
+            string author = ReadValidName("Автор: ");
             int year = ReadInt("Рік видання: ", 1500, DateTime.Today.Year);
             int cat = SelectCategory();
             string genre = CategoryName(cat);
@@ -226,16 +226,19 @@ namespace Library
             if (count == 0) { Console.WriteLine("Записів немає."); return; }
             Console.WriteLine("1 — за назвою");
             Console.WriteLine("2 — за кількістю примірників");
+            Console.WriteLine("3 — одразу за назвою, автором і жанром");
             Console.Write("Вибір: ");
             string choice = Console.ReadLine() ?? "";
             int found = 0;
             string query = "";
             int from = 0;
             int to = 0;
-            if (choice == "1")
+            bool starts = false;
+            if (choice == "1" || choice == "3")
             {
                 query = ReadText("Запит: ");
                 query = Normalize(query);
+                starts = ReadYesNo("Шукати тільки з початку (так/ні): ");
             }
             else if (choice == "2")
             {
@@ -247,12 +250,20 @@ namespace Library
             for (int i = 0; i < count; i++)
             {
                 bool match = false;
-                if (choice == "1") match = titles[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                string where = "";
+                if (choice == "1" || choice == "3")
+                {
+                    if (TextMatches(titles[i], query, starts)) where = "назва";
+                    if (choice == "3" && TextMatches(authors[i], query, starts)) where += (where.Length > 0 ? ", " : "") + "автор";
+                    if (choice == "3" && TextMatches(genres[i], query, starts)) where += (where.Length > 0 ? ", " : "") + "жанр";
+                    match = where.Length > 0;
+                }
                 if (choice == "2") match = copies[i] >= from && copies[i] <= to;
                 if (match)
                 {
                     if (found == 0) PrintHeader();
                     PrintRow(i);
+                    if (where.Length > 0) Console.WriteLine("Збіг: " + where);
                     found++;
                 }
             }
@@ -301,8 +312,8 @@ namespace Library
             if (index == -1) { Console.WriteLine("Запису з таким номером немає."); return; }
             PrintHeader(); PrintRow(index);
             Console.WriteLine("Порожній Enter залишає старе значення.");
-            titles[index] = ReadOptional("Назва", titles[index]);
-            authors[index] = ReadOptional("Автор", authors[index]);
+            titles[index] = ReadOptionalName("Назва", titles[index]);
+            authors[index] = ReadOptionalName("Автор", authors[index]);
             years[index] = ReadOptionalInt("Рік", years[index], 1500, DateTime.Today.Year);
             Console.WriteLine("Натисніть Enter, щоб лишити попередній жанр.");
             PrintCategories(true);
@@ -447,7 +458,7 @@ namespace Library
             string value = Console.ReadLine() ?? "";
             if (value == "1") PrintCategories(false);
             else if (value == "2")
-                AddCategory(ReadText("Назва жанру: "));
+                AddCategory(ReadValidName("Назва жанру: "));
             else if (value == "3")
             {
                 PrintCategories(false);
@@ -539,6 +550,46 @@ namespace Library
             if (value == null) value = "";
             if (value.Length <= width) return value.PadRight(width);
             return value.Substring(0, width - 1) + "…";
+        }
+
+        static bool LooksLikeName(string text)
+        {
+            int letters = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (char.IsLetter(c)) letters++;
+                else if (c != ' ' && c != '-' && c != '\'') return false;
+            }
+            return letters >= 2;
+        }
+
+        static string ReadValidName(string prompt)
+        {
+            while (true)
+            {
+                string text = ReadText(prompt);
+                if (LooksLikeName(text)) return text;
+                Console.WriteLine("Дозволено літери, пробіли, дефіси й апострофи. Щонайменше дві літери.");
+            }
+        }
+
+        static string ReadOptionalName(string prompt, string current)
+        {
+            while (true)
+            {
+                string text = ReadOptional(prompt, current);
+                if (LooksLikeName(text)) return text;
+                Console.WriteLine("Неприпустимі символи в назві.");
+            }
+        }
+
+        static bool TextMatches(string text, string query, bool starts)
+        {
+            text = Normalize(text);
+            query = Normalize(query);
+            if (starts) return text.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+            return text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         static void OldMenu(double[] bookPrices, ref int count)

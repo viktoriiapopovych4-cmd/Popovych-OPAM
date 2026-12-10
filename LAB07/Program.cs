@@ -43,6 +43,7 @@ namespace Library
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
+            if (catCount == 0) AddDefaultCategories();
             bool running = true;
             while (running)
             {
@@ -160,11 +161,16 @@ namespace Library
         {
             if (!RequireAdmin()) return;
             if (count >= Capacity) { Console.WriteLine("Сховище заповнене (100 книг)."); return; }
+            if (CountActiveCategories() == 0)
+            {
+                Console.WriteLine("Немає активних жанрів. Спочатку додайте жанр у довідник.");
+                return;
+            }
             string title = ReadText("Назва книги: ");
             string author = ReadText("Автор: ");
             int year = ReadInt("Рік видання: ", 1500, DateTime.Today.Year);
-            string genre = ReadText("Жанр: ");
-            int cat = 0;
+            int cat = SelectCategory();
+            string genre = CategoryName(cat);
             int amount = ReadInt("Кількість примірників: ", 1, 10000);
             bool borrowed = ReadYesNo("Книга видана (так/ні): ");
             DateTime date = borrowed ? ReadDate("Дата видачі (дд.мм.рррр): ") : default;
@@ -194,7 +200,9 @@ namespace Library
             int added = 0;
             for (int i = 0; i < demoTitles.Length && count < Capacity; i++)
             {
-                int catId = 0;
+                int cat = FindCategoryByName(demoGenres[i]);
+                if (cat == -1) continue;
+                int catId = catIds[cat];
                 ids[count] = nextId++;
                 titles[count] = demoTitles[i];
                 authors[count] = demoAuthors[i];
@@ -291,7 +299,15 @@ namespace Library
             titles[index] = ReadOptional("Назва", titles[index]);
             authors[index] = ReadOptional("Автор", authors[index]);
             years[index] = ReadOptionalInt("Рік", years[index], 1500, DateTime.Today.Year);
-            genres[index] = ReadOptional("Жанр", genres[index]);
+            Console.WriteLine("Натисніть Enter, щоб лишити попередній жанр.");
+            PrintCategories(true);
+            Console.Write("Код жанру [" + categoryCodes[index] + "]: ");
+            string catInput = (Console.ReadLine() ?? "").Trim();
+            if (catInput != "" && int.TryParse(catInput, out int newCategory) && CategoryIsActive(newCategory))
+            {
+                categoryCodes[index] = newCategory;
+                genres[index] = CategoryName(newCategory);
+            }
             copies[index] = ReadOptionalInt("Кількість", copies[index], 1, 10000);
             issued[index] = ReadOptionalBool("Видана", issued[index]);
             if (issued[index])
@@ -421,12 +437,42 @@ namespace Library
             if (!RequireAdmin()) return;
             Console.WriteLine("1. Показати жанри");
             Console.WriteLine("2. Додати жанр");
+            Console.WriteLine("3. Вимкнути жанр");
             Console.Write("Вибір: ");
             string value = Console.ReadLine() ?? "";
             if (value == "1") PrintCategories(false);
             else if (value == "2")
                 AddCategory(ReadText("Назва жанру: "));
+            else if (value == "3")
+            {
+                PrintCategories(false);
+                int id = ReadInt("Код жанру: ", 1, 100000);
+                int i = FindCategoryById(id);
+                if (i == -1) Console.WriteLine("Категорії немає.");
+                else
+                {
+                    catActive[i] = false;
+                    Console.WriteLine("Жанр вимкнено. Старі книги лишаються читабельними.");
+                }
+            }
             else Console.WriteLine("Такого пункту немає.");
+        }
+
+        static void AddDefaultCategories()
+        {
+            string[] names = { "Роман", "Драма", "Повість", "Поема", "Казка", "Наука" };
+            for (int i = 0; i < names.Length; i++) AddCategory(names[i]);
+        }
+
+        static int SelectCategory()
+        {
+            while (true)
+            {
+                PrintCategories(true);
+                int id = ReadInt("Код жанру: ", 1, 100000);
+                if (CategoryIsActive(id)) return id;
+                Console.WriteLine("Виберіть активний жанр зі списку.");
+            }
         }
 
         static void OldMenu(double[] bookPrices, ref int count)
